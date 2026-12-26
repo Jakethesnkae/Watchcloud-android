@@ -4,7 +4,7 @@ import {useEffect, useRef, useState} from "react"
 import {Alert, BackHandler, Image, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, Share, StatusBar, StyleSheet, Text, TextInput, View} from "react-native"
 import {SafeAreaProvider, SafeAreaView} from "react-native-safe-area-context"
 import {WebView} from "react-native-webview"
-import {Film, full, type FilmPlayer} from "../modules/player"
+import {Film, full, near, type FilmPlayer} from "../modules/player"
 import {version} from "../package.json"
 import {addressOf, findBinjy} from "./address"
 import {BACK, PAGE} from "./page"
@@ -66,6 +66,7 @@ export default function App() {
   const own = (o: {do: string, url?: unknown, start?: unknown, pick?: {audio?: unknown, sub?: unknown}, name?: unknown, value?: unknown}) => {
     const n = (v: unknown) => Number(v) || 0
     if (o.do === "load" && /^https?:\/\//.test(String(o.url))) film.current?.load(String(o.url), n(o.start), n(o.pick?.audio), n(o.pick?.sub)).catch(() => {})
+    else if (o.do === "near") near().catch(() => []).then(data => heard({name: "near", data}))
     else if (o.do === "stop") film.current?.stop().catch(() => {})
     else if (o.do === "set") film.current?.set(String(o.name), n(o.value)).catch(() => {})
   }

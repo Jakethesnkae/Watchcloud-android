@@ -16,6 +16,7 @@ The remote control, subtitles and sharing need a Binjy from December 25, 2026 or
 
 - **TV:** arrows move around, OK opens, plays and pauses, left and right skip 10 seconds, and Back closes.
 - **Phone:** full-screen video turns sideways, Back closes what's open, and invite links go out through Android's share sheet.
+- **Adding a server:** Emby, Jellyfin and Silo on the same network show up by themselves, if your Binjy can reach them too.
 - **Invite links:** the room page has *Open in the Binjy app*. A link to a Binjy other than yours asks first.
 - **Settings, Change Binjy:** switches to another address.
 
@@ -33,7 +34,7 @@ plays films that your server converts, and draws styled (ASS) subtitles. This ne
 ## Build it yourself
 
 The app is written in TypeScript with React Native. Expo makes the Android project, Java included, from `app.config.ts` whenever it's needed, so it isn't
-kept here. The one exception is `modules/player`, a small Kotlin file that puts Google's ExoPlayer on the screen. With Node 24, JDK 17 and the Android SDK:
+kept here. The one exception is `modules/player`, a little Kotlin that puts Google's ExoPlayer on the screen and listens for servers. With Node 24, JDK 17 and the Android SDK:
 
 ```sh
 npm ci

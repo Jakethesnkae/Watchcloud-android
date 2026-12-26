@@ -7,5 +7,8 @@ export type FilmPlayer = {load(url: string, start: number, audio: number, sub: n
 type FilmProps = ViewProps & {ref?: Ref<FilmPlayer>, onHeard(e: {nativeEvent: {name: string, data?: unknown}}): void}
 export const Film: ComponentType<FilmProps> = requireNativeView<FilmProps>("BinjyPlayer")
 
+/** Media servers that answer on the same network. */
+export const near = () => requireNativeModule<{near(): Promise<{type: string, address: string}[]>}>("BinjyPlayer").near()
+
 /** Hides or shows Android's own bars. */
 export const full = (on: boolean) => requireNativeModule<{full(on: boolean): Promise<void>}>("BinjyPlayer").full(on)

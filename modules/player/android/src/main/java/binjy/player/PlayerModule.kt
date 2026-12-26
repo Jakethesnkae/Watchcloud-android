@@ -30,11 +30,13 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.PlayerView
 import expo.modules.kotlin.AppContext
+import expo.modules.kotlin.Promise
 import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import expo.modules.kotlin.viewevent.EventDispatcher
 import expo.modules.kotlin.views.ExpoView
+import kotlin.concurrent.thread
 
 /** The only part of the app that isn't TypeScript: it puts ExoPlayer on the screen, does what Binjy's page asks, and tells it what happens. */
 class PlayerModule : Module() {
@@ -49,6 +51,11 @@ class PlayerModule : Module() {
       }
       Unit
     }.runOnQueue(Queues.MAIN)
+
+    AsyncFunction("near") { promise: Promise ->
+      thread { runCatching { near(appContext.reactContext!!) }.fold({ promise.resolve(it) }, { promise.resolve(emptyList<Any>()) }) }
+      Unit
+    }
 
     View(FilmView::class) {
       Events("onHeard")
