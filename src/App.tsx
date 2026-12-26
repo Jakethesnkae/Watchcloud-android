@@ -7,7 +7,7 @@ import {WebView} from "react-native-webview"
 import {Film, full, near, type FilmPlayer} from "../modules/player"
 import {version} from "../package.json"
 import {addressOf, findBinjy} from "./address"
-import {heard as heardLately, home} from "./home"
+import {carry, heard as heardLately, home, who} from "./home"
 import {BACK, PAGE} from "./page"
 
 const USUAL = "https://app.metadb.net"   // what the app opens, until someone changes it to a Binjy of their own
@@ -65,11 +65,13 @@ export default function App() {
     else if (what.startsWith("share?")) Share.share({message: decodeURIComponent(what.slice(6))}).catch(() => {})
   }
   /** What the page asks of ExoPlayer, and what it hears back. */
-  const own = (o: {do: string, url?: unknown, start?: unknown, pick?: {audio?: unknown, sub?: unknown}, name?: unknown, value?: unknown, type?: unknown, id?: unknown, tried?: unknown}) => {
-    const n = (v: unknown) => Number(v) || 0
+  const own = (o: {do: string, url?: unknown, start?: unknown, pick?: {audio?: unknown, sub?: unknown}, name?: unknown, value?: unknown, type?: unknown, id?: unknown, tried?: unknown, ask?: unknown, address?: unknown, method?: unknown, path?: unknown, headers?: unknown, body?: unknown}) => {
+    const n = (v: unknown) => Number(v) || 0, answer = (got: Promise<unknown>, none: unknown) => void got.catch(() => none).then(got => heard({name: "answer", data: {ask: n(o.ask), got}}))
     if (o.do === "load" && /^https?:\/\//.test(String(o.url))) film.current?.load(String(o.url), n(o.start), n(o.pick?.audio), n(o.pick?.sub)).catch(() => {})
-    else if (o.do === "near") near().catch(() => []).then(data => heard({name: "near", data}))
-    else if (o.do === "home") home(o).catch(() => "").then(found => heard({name: "home", data: {id: String(o.id), at: found}}))
+    else if (o.do === "near") near().then(all => Promise.all(all.map(async n => ({...n, ...await who(n.address)})))).catch(() => []).then(data => heard({name: "near", data}))
+    else if (o.do === "home") answer(home(o), "")
+    else if (o.do === "who") answer(who(o.address), null)
+    else if (o.do === "carry") answer(carry(o), {status: 0})
     else if (o.do === "stop") film.current?.stop().catch(() => {})
     else if (o.do === "set") film.current?.set(String(o.name), n(o.value)).catch(() => {})
   }

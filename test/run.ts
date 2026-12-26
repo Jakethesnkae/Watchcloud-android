@@ -235,6 +235,11 @@ try {
     if (!await js("own")) throw Error("the page played it by itself, " + await js("spare"))
     await js(`setPref("stats", true); box.classList.add("quiet")`); await sleep(1.5); const about = await js(`$("stats").textContent`); note("exo", about.replaceAll("\n", ", "))
     if (!about.includes("from your home network")) throw Error("it didn't play straight from the server at home")
+    // What Binjy would ask if it couldn't reach this server: words and a picture, and nothing from a server with another id.
+    const carried = (o: object) => js(`OWN.carry(${JSON.stringify({id: "den-12345", tried: ["http://10.0.2.2:9001"], method: "GET", headers: {}, ...o})}).then(g => [g.status, g.type, atob(g.data ?? "").length].join())`)
+    const [words1, picture1, other] = [await carried({path: "/UserViews"}), await carried({path: "/Items/f1/Images/Primary"}), await carried({path: "/UserViews", id: "not-this-one"})]
+    note("carried for Binjy", [words1, picture1, other].join(" | ")); note("who", await js(`OWN.who("10.0.2.2:9001").then(w => JSON.stringify(w))`))
+    if (!/^200,application\/json,\d\d/.test(words1) || !/^200,image\/jpeg,\d{4}/.test(picture1) || !other.startsWith("0,")) throw Error("the app can't ask the server at home for Binjy")
     await js(`setPref("stats", false)`)
     if (!tv) { await js("screen_()"); await page("sideways", "innerWidth > innerHeight"); await sleep(2) }
     await js(`box.classList.add("quiet")`); await sleep(1)
