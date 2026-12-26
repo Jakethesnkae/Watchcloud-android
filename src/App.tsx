@@ -7,6 +7,7 @@ import {WebView} from "react-native-webview"
 import {Film, full, near, type FilmPlayer} from "../modules/player"
 import {version} from "../package.json"
 import {addressOf, findBinjy} from "./address"
+import {heard as heardLately, home} from "./home"
 import {BACK, PAGE} from "./page"
 
 const USUAL = "https://app.metadb.net"   // what the app opens, until someone changes it to a Binjy of their own
@@ -34,6 +35,7 @@ export default function App() {
     else Alert.alert("Open another Binjy?", `This link goes to ${server}. Only continue if you know who sent it.`, [{text: "Cancel", style: "cancel"}, {text: "Open", onPress: () => open(server, url)}], {cancelable: true})
     return server === saved
   }
+  useEffect(() => { void heardLately() }, [])
   useEffect(() => { AsyncStorage.getItem("server").catch(() => null).then(s => setSaved(s ?? USUAL)) }, [])
   useEffect(() => {
     if (saved === undefined) return
@@ -63,10 +65,11 @@ export default function App() {
     else if (what.startsWith("share?")) Share.share({message: decodeURIComponent(what.slice(6))}).catch(() => {})
   }
   /** What the page asks of ExoPlayer, and what it hears back. */
-  const own = (o: {do: string, url?: unknown, start?: unknown, pick?: {audio?: unknown, sub?: unknown}, name?: unknown, value?: unknown}) => {
+  const own = (o: {do: string, url?: unknown, start?: unknown, pick?: {audio?: unknown, sub?: unknown}, name?: unknown, value?: unknown, type?: unknown, id?: unknown, tried?: unknown}) => {
     const n = (v: unknown) => Number(v) || 0
     if (o.do === "load" && /^https?:\/\//.test(String(o.url))) film.current?.load(String(o.url), n(o.start), n(o.pick?.audio), n(o.pick?.sub)).catch(() => {})
     else if (o.do === "near") near().catch(() => []).then(data => heard({name: "near", data}))
+    else if (o.do === "home") home(o).catch(() => "").then(found => heard({name: "home", data: {id: String(o.id), at: found}}))
     else if (o.do === "stop") film.current?.stop().catch(() => {})
     else if (o.do === "set") film.current?.set(String(o.name), n(o.value)).catch(() => {})
   }
@@ -88,7 +91,7 @@ export default function App() {
       {/* The page is see-through while a film plays, and the film is behind it. */}
       <Film ref={film} style={StyleSheet.absoluteFill} pointerEvents="none" onHeard={e => heard({name: e.nativeEvent.name, data: e.nativeEvent.data})} />
       <WebView<object> key={at.turn} ref={web} source={{uri: at.url}} style={look.clear} containerStyle={look.clear}
-        applicationNameForUserAgent={`BinjyApp/${version}+exo${Platform.isTV ? " TV" : ""}`} originWhitelist={["*"]} setSupportMultipleWindows={false}
+        applicationNameForUserAgent={`BinjyApp/${version}+exo+home${Platform.isTV ? " TV" : ""}`} originWhitelist={["*"]} setSupportMultipleWindows={false}
         allowsFullscreenVideo mediaPlaybackRequiresUserAction={false}   // a room starts everyone's video by itself
         injectedJavaScript={PAGE} onShouldStartLoadWithRequest={r => mayOpen(r.url)}
         onMessage={e => { if (addressOf(e.nativeEvent.url) === at.server || e.nativeEvent.data === "back") command(e.nativeEvent.data) }}

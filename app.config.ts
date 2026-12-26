@@ -37,7 +37,7 @@ const config: ExpoConfig = {
   platforms: ["android"],
   android: {
     package: "io.github.jakethesnkae.binjy",
-    versionCode: 8,
+    versionCode: 9,
     allowBackup: false,
     adaptiveIcon: {foregroundImage: "assets/icon-front.png", backgroundColor: "#ffffff"},
     blockedPermissions: ["android.permission.SYSTEM_ALERT_WINDOW", "android.permission.READ_EXTERNAL_STORAGE", "android.permission.WRITE_EXTERNAL_STORAGE", "android.permission.VIBRATE"],

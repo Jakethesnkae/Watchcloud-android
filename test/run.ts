@@ -33,7 +33,7 @@ const film = (n: number) => ({Id: "f" + n, Type: "Movie", Name: names[n], Produc
 createServer((req, res) => {
   const {pathname: p, searchParams: q} = new URL(req.url!, "http://x"), json = (d: object) => { res.setHeader("Content-Type", "application/json"); res.end(JSON.stringify(d)) }
   const picture = p.match(/^\/Items\/f(\d)\/Images\/(\w+)/)
-  if (p === "/System/Info/Public") return json({ServerName: "Den", Version: "10.11"})
+  if (p === "/System/Info/Public") return json({ServerName: "Den", Version: "10.11", Id: "den-12345", LocalAddress: "http://10.0.2.2:9001"})
   if (p.endsWith("AuthenticateByName")) return json({AccessToken: "token", User: {Id: "u", Name: "jake"}})
   if (p === "/UserViews") return json({Items: [{Name: "Movies", Id: "m", CollectionType: "movies"}]})
   if (p === "/Items") return json({Items: q.has("Ids") ? [film(+q.get("Ids")![1])] : names.map((_, n) => film(n))})
@@ -214,7 +214,7 @@ try {
   // A pretend server on the device itself, which hears a question to everyone too, and answers whichever comes first. The address it tells is one where Binjy finds the made-up server.
   await part("servers on the network", async () => {
     await writeFile(work + "/emby.json", JSON.stringify({Address: "http://127.0.0.1:9002", Id: "x", Name: "Attic"})); adb("push", work + "/emby.json", "/data/local/tmp/emby.json")
-    const says = spawn("adb", ["shell", "while true; do toybox nc -u -l -p 7359 -w 2 < /data/local/tmp/emby.json; done"], {stdio: "ignore"})
+    const says = spawn("adb", ["shell", "while true; do timeout 1 toybox nc -u -l -p 7359 < /data/local/tmp/emby.json; done"], {stdio: "ignore"})
     try {
       await sleep(1); note("heard on the network", await js(`OWN.near().then(n => JSON.stringify(n))`))
       await js(`location.hash = "#/connect"`); await page("the server it heard", `main.innerText.includes("Attic")`, 15); shot("near")
@@ -233,7 +233,9 @@ try {
   await part("ExoPlayer", async () => {
     await watch("f3")
     if (!await js("own")) throw Error("the page played it by itself, " + await js("spare"))
-    await js(`setPref("stats", true); box.classList.add("quiet")`); await sleep(1.5); note("exo", (await js(`$("stats").textContent`)).replaceAll("\n", ", ")); await js(`setPref("stats", false)`)
+    await js(`setPref("stats", true); box.classList.add("quiet")`); await sleep(1.5); const about = await js(`$("stats").textContent`); note("exo", about.replaceAll("\n", ", "))
+    if (!about.includes("from your home network")) throw Error("it didn't play straight from the server at home")
+    await js(`setPref("stats", false)`)
     if (!tv) { await js("screen_()"); await page("sideways", "innerWidth > innerHeight"); await sleep(2) }
     await js(`box.classList.add("quiet")`); await sleep(1)
     const color = see("exo"), grey = run("ffmpeg", "-v", "error", "-i", `${pictures}${process.argv[2]}-exo.png`, "-vf", "crop=iw:ih*0.4:0:ih*0.6,format=gray", "-f", "rawvideo", "-"), words = grey.reduce((n: number, v: number) => n + Number(v > 230), 0)

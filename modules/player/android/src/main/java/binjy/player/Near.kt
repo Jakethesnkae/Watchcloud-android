@@ -15,7 +15,7 @@ import kotlin.concurrent.thread
 import org.json.JSONObject
 
 /**
- * Asks the network at home which media servers are there. Emby and Jellyfin answer a question sent to everyone; Silo announces itself over mDNS.
+ * Asks the network at home which media servers are there. Emby, Jellyfin and Plex answer a question sent to everyone; Silo announces itself over mDNS.
  * These are only hints: Binjy checks each one before it's shown. The Windows app does the same in src/near.ts.
  */
 fun near(context: Context): List<Map<String, String>> {
@@ -44,6 +44,13 @@ fun near(context: Context): List<Map<String, String>> {
       }
     } }
   } + thread { runCatching {
+    val socket = DatagramSocket().apply { broadcast = true }
+    val words = "M-SEARCH * HTTP/1.0\r\n\r\n".toByteArray()
+    listen(socket, { for (to in everyone + InetAddress.getByName("239.0.0.250")) runCatching { socket.send(DatagramPacket(words, words.size, to, 32414)) } }) {
+      val says = String(it.data, 0, it.length)
+      if ("plex/media-server" in says) add("plex", "http://${it.address.hostAddress}:${Regex("(?im)^Port: *(\\d+)").find(says)?.groupValues?.get(1) ?: 32400}")
+    }
+  } } + thread { runCatching {
     // Silo only answers questions from the mDNS port, to everyone. It tells the port of its own API; Binjy uses the one for Jellyfin apps.
     val group = InetAddress.getByName("224.0.0.251")
     val name = byteArrayOf(5) + "_silo".toByteArray()
