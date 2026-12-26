@@ -1,10 +1,12 @@
 package binjy.player
 
 import android.content.Context
+import android.graphics.Color
 import android.os.Handler
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
+import android.view.accessibility.CaptioningManager
 import androidx.annotation.OptIn
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -25,6 +27,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.PlayerView
 import expo.modules.kotlin.AppContext
 import expo.modules.kotlin.functions.Queues
@@ -66,6 +69,10 @@ class FilmView(context: Context, appContext: AppContext) : ExpoView(context, app
     isFocusable = false   // the remote belongs to the page on top
     descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
     visibility = View.GONE
+    setBackgroundColor(Color.BLACK)
+    // White with a black edge, like everywhere else in Binjy, unless someone chose a look for captions in Android's own settings.
+    if (context.getSystemService(CaptioningManager::class.java)?.isEnabled != true)
+      subtitleView?.setStyle(CaptionStyleCompat(Color.WHITE, Color.TRANSPARENT, Color.TRANSPARENT, CaptionStyleCompat.EDGE_TYPE_OUTLINE, Color.BLACK, null))
   }
   private var film: ExoPlayer? = null
   private var paused = true
