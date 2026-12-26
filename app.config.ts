@@ -3,7 +3,7 @@ import type {ExpoConfig} from "expo/config"
 import {AndroidConfig, withAndroidColors, withAndroidManifest, withAndroidStyles, withDangerousMod, type ConfigPlugin} from "expo/config-plugins"
 import {version} from "./package.json"
 
-// Expo makes the Android project from this file, so there is no Java or Kotlin to keep here.
+// Expo makes the Android project from this file, so there is no Java to keep here. The one Kotlin file is ExoPlayer's, in modules/player.
 
 /** One app for phones, tablets and TVs: a TV lists only apps that ask for its launcher and bring a banner. */
 const withTV: ConfigPlugin = config => withDangerousMod(withAndroidManifest(config, c => {
@@ -37,7 +37,7 @@ const config: ExpoConfig = {
   platforms: ["android"],
   android: {
     package: "io.github.jakethesnkae.binjy",
-    versionCode: 5,
+    versionCode: 6,
     allowBackup: false,
     adaptiveIcon: {foregroundImage: "assets/icon-front.png", backgroundColor: "#ffffff"},
     blockedPermissions: ["android.permission.SYSTEM_ALERT_WINDOW", "android.permission.READ_EXTERNAL_STORAGE", "android.permission.WRITE_EXTERNAL_STORAGE", "android.permission.VIBRATE"],

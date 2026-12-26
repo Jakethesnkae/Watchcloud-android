@@ -24,10 +24,16 @@ Google sign-in doesn't work inside apps. To get a password for such an account, 
 An address without `http://` or `https://` in front gets `https`, except for ones at home such as `192.168.1.20:8000`. Over plain `http`, anyone on
 the same network could read what's sent, so use `https` outside your home.
 
+## How films play
+
+Originals play in **ExoPlayer**, straight from your media server, with the device's own video chip. That's what makes HDR, Dolby Vision and sound to a receiver
+possible, as far as the device supports them. If ExoPlayer can't play a film's picture, sound or subtitles, Binjy's page plays it instead, as in a browser. It also
+plays films that your server converts, and draws styled (ASS) subtitles. This needs a Binjy from December 26, 2026 or later; with an older one, the page plays everything.
+
 ## Build it yourself
 
 The app is written in TypeScript with React Native. Expo makes the Android project, Java included, from `app.config.ts` whenever it's needed, so it isn't
-kept here. With Node 24, JDK 17 and the Android SDK:
+kept here. The one exception is `modules/player`, a small Kotlin file that puts Google's ExoPlayer on the screen. With Node 24, JDK 17 and the Android SDK:
 
 ```sh
 npm ci

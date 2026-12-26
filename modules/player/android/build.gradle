@@ -1,0 +1,20 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'binjy.player'
+version = '1'
+
+android {
+  namespace 'binjy.player'
+  defaultConfig {
+    versionCode 1
+    versionName '1'
+  }
+}
+
+dependencies {
+  implementation 'androidx.media3:media3-exoplayer:1.9.1'
+  implementation 'androidx.media3:media3-ui:1.9.1'
+}

@@ -4,6 +4,7 @@ import {useEffect, useRef, useState} from "react"
 import {Alert, BackHandler, Image, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, Share, StatusBar, StyleSheet, Text, TextInput, View} from "react-native"
 import {SafeAreaProvider, SafeAreaView} from "react-native-safe-area-context"
 import {WebView} from "react-native-webview"
+import {Film, full, type FilmPlayer} from "../modules/player"
 import {version} from "../package.json"
 import {addressOf, findBinjy} from "./address"
 import {BACK, PAGE} from "./page"
@@ -16,7 +17,8 @@ export default function App() {
   const [at, setAt] = useState<{server: string, url: string, turn: number}>()   // what the page shows; a new turn starts it afresh
   const [asking, setAsking] = useState(false)
   const [lost, setLost] = useState("")
-  const web = useRef<WebView<object>>(null), page = useRef({url: "", canGoBack: false}), focused = useRef(0)
+  const [wide, setWide] = useState(false)   // the player fills the screen, bars and all
+  const web = useRef<WebView<object>>(null), film = useRef<FilmPlayer>(null), page = useRef({url: "", canGoBack: false}), focused = useRef(0)
 
   const open = (server: string, url = server + "/") => {
     setAsking(false); setLost("")
@@ -53,10 +55,21 @@ export default function App() {
   const command = (what: string) => {
     if (what === "servers") setAsking(true)
     else if (what === "back") page.current.canGoBack ? web.current?.goBack() : BackHandler.exitApp()
-    else if (what === "wide") ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE).catch(() => {})
-    else if (what === "any") ScreenOrientation.unlockAsync().catch(() => {})
+    else if (what === "wide" || what === "any") {
+      setWide(what === "wide"); full(what === "wide").catch(() => {})
+      void (what === "wide" ? ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE) : ScreenOrientation.unlockAsync()).catch(() => {})
+    }
+    else if (what.startsWith("own?")) own(JSON.parse(what.slice(4)))
     else if (what.startsWith("share?")) Share.share({message: decodeURIComponent(what.slice(6))}).catch(() => {})
   }
+  /** What the page asks of ExoPlayer, and what it hears back. */
+  const own = (o: {do: string, url?: unknown, start?: unknown, pick?: {audio?: unknown, sub?: unknown}, name?: unknown, value?: unknown}) => {
+    const n = (v: unknown) => Number(v) || 0
+    if (o.do === "load" && /^https?:\/\//.test(String(o.url))) film.current?.load(String(o.url), n(o.start), n(o.pick?.audio), n(o.pick?.sub)).catch(() => {})
+    else if (o.do === "stop") film.current?.stop().catch(() => {})
+    else if (o.do === "set") film.current?.set(String(o.name), n(o.value)).catch(() => {})
+  }
+  const heard = (what: object) => { if (addressOf(page.current.url) === at?.server) web.current?.injectJavaScript(`window.binjyHear?.(${JSON.stringify(what)}); true`) }
   const plex = (url: string) => /^https:\/\/([a-z0-9-]+\.)*plex\.tv$/.test(addressOf(url) ?? "")
   const mayOpen = (url: string) => {
     if (url.startsWith("binjy:")) { if (addressOf(page.current.url) === at?.server) command(url.slice(6)); return false }
@@ -68,17 +81,19 @@ export default function App() {
 
   const panel = asking || !!lost
   useEffect(() => { if (at && !panel) web.current?.requestFocus() }, [at, panel])   // so a remote's keys reach the page
-  return <SafeAreaProvider style={look.ground}><SafeAreaView style={look.fill}><KeyboardAvoidingView style={look.fill} behavior="padding">
+  return <SafeAreaProvider style={look.ground}><SafeAreaView style={look.fill} edges={wide ? [] : ["top", "right", "bottom", "left"]}><KeyboardAvoidingView style={look.fill} behavior="padding">
     <StatusBar barStyle="light-content" />
     {at && <View style={[look.fill, panel && look.hidden]}>
-      <WebView<object> key={at.turn} ref={web} source={{uri: at.url}} style={look.ground} containerStyle={look.ground}
-        applicationNameForUserAgent={`BinjyApp/${version}${Platform.isTV ? " TV" : ""}`} originWhitelist={["*"]} setSupportMultipleWindows={false}
+      {/* The page is see-through while a film plays, and the film is behind it. */}
+      <Film ref={film} style={StyleSheet.absoluteFill} pointerEvents="none" onHeard={e => heard({name: e.nativeEvent.name, data: e.nativeEvent.data})} />
+      <WebView<object> key={at.turn} ref={web} source={{uri: at.url}} style={look.clear} containerStyle={look.clear}
+        applicationNameForUserAgent={`BinjyApp/${version}+exo${Platform.isTV ? " TV" : ""}`} originWhitelist={["*"]} setSupportMultipleWindows={false}
         allowsFullscreenVideo mediaPlaybackRequiresUserAction={false}   // a room starts everyone's video by itself
         injectedJavaScript={PAGE} onShouldStartLoadWithRequest={r => mayOpen(r.url)}
         onMessage={e => { if (addressOf(e.nativeEvent.url) === at.server || e.nativeEvent.data === "back") command(e.nativeEvent.data) }}
         onNavigationStateChange={n => { page.current = {url: n.url, canGoBack: n.canGoBack} }}
         // Once per start, and before the page has anything on it: Android then picks the first link, and that would take the remote away from where it was.
-        onLoadStart={() => { if (!panel && focused.current !== at.turn) { focused.current = at.turn; web.current?.requestFocus() } }}
+        onLoadStart={() => { film.current?.stop().catch(() => {}); if (!panel && focused.current !== at.turn) { focused.current = at.turn; web.current?.requestFocus() } }}
         onError={e => setLost(e.nativeEvent.description.startsWith("SSL") ? "This device doesn't trust its security certificate." : "Check that it's running and that this device is connected.")}
         onRenderProcessGone={() => setAt({...at, url: at.server + "/", turn: at.turn + 1})} renderError={() => <View style={look.ground} />}
         webviewDebuggingEnabled />{/* lets the test look inside the page; on a real device it takes a cable and permission */}
@@ -130,7 +145,7 @@ function Choice({text, main, onPress}: {text: string, main?: boolean, onPress: (
 }
 
 const look = StyleSheet.create({
-  ground: {flex: 1, backgroundColor: "#101012"}, fill: {flex: 1}, hidden: {display: "none"},
+  ground: {flex: 1, backgroundColor: "#101012"}, clear: {flex: 1, backgroundColor: "transparent"}, fill: {flex: 1}, hidden: {display: "none"},
   panel: {flexGrow: 1, justifyContent: "center", alignItems: "center", padding: 24}, inside: {width: "100%", maxWidth: 400},
   logo: {width: 60, height: 60}, title: {marginTop: 20, color: "#fff", fontSize: 30, fontWeight: "700"}, text: {marginTop: 8, marginBottom: 20, color: "#cfcfcf", fontSize: 16},
   field: {height: 56, paddingHorizontal: 18, marginBottom: 10, borderRadius: 16, borderWidth: 2, borderColor: "transparent", backgroundColor: "#2d2d2f", color: "#fff", fontSize: 17},
