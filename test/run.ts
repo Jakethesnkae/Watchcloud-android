@@ -211,14 +211,14 @@ try {
   })
   await js("box.hidden || $('close').click()")
 
-  // A pretend Emby on the device itself, which hears a question to everyone too. The address it tells is one where Binjy finds the made-up server.
+  // A pretend server on the device itself, which hears a question to everyone too, and answers whichever comes first. The address it tells is one where Binjy finds the made-up server.
   await part("servers on the network", async () => {
     await writeFile(work + "/emby.json", JSON.stringify({Address: "http://127.0.0.1:9002", Id: "x", Name: "Attic"})); adb("push", work + "/emby.json", "/data/local/tmp/emby.json")
     const says = spawn("adb", ["shell", "while true; do toybox nc -u -l -p 7359 -w 2 < /data/local/tmp/emby.json; done"], {stdio: "ignore"})
     try {
       await sleep(1); note("heard on the network", await js(`OWN.near().then(n => JSON.stringify(n))`))
-      await js(`location.hash = "#/connect/emby"`); await page("the server it heard", `document.querySelector("main .group")?.innerText.includes("Attic")`, 15); shot("near")
-      await js(`document.querySelector("main .group button").click()`); await page("its address filled in", `document.querySelector(".form input").value === "http://127.0.0.1:9002"`)
+      await js(`location.hash = "#/connect"`); await page("the server it heard", `main.innerText.includes("Attic")`, 15); shot("near")
+      await js(`[...document.querySelectorAll("main .group button")].find(b => b.innerText.includes("Attic")).click()`); await page("its address filled in", `document.querySelector(".form input").value === "http://127.0.0.1:9002"`)
       await js(`location.hash = "#/"`); await page("home", `document.querySelectorAll(".card").length > 5`)
     } finally { says.kill() }
   })
